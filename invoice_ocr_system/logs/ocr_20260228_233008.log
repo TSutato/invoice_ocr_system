@@ -1,0 +1,18 @@
+2026-02-28 23:30:08,343 [INFO] __main__ - 処理対象: 1 ファイル
+2026-02-28 23:30:08,419 [INFO] src.input_handler - 画像読み込み: IMG_0238.jpeg
+2026-02-28 23:30:13,203 [ERROR] __main__ - ❌ IMG_0238.jpeg の処理でエラーが発生しました: invalid literal for int() with base 10: ''
+Traceback (most recent call last):
+  File "/Users/suzukitakuto/invoice_ocr_system/main.py", line 130, in main
+    data, vr = process_file(
+  File "/Users/suzukitakuto/invoice_ocr_system/main.py", line 91, in process_file
+    data = extractor.extract(ocr_result, source_file=file_path.name)
+  File "/Users/suzukitakuto/invoice_ocr_system/src/data_extractor.py", line 76, in extract
+    data.items     = self._extract_items(text, words)
+  File "/Users/suzukitakuto/invoice_ocr_system/src/data_extractor.py", line 126, in _extract_items
+    return self._extract_items_textual(text)
+  File "/Users/suzukitakuto/invoice_ocr_system/src/data_extractor.py", line 267, in _extract_items_textual
+    amounts = [int(re.sub(r"[^\d]", "", m)) for m in re.findall(r"[\d,¥￥]+", line)]
+  File "/Users/suzukitakuto/invoice_ocr_system/src/data_extractor.py", line 267, in <listcomp>
+    amounts = [int(re.sub(r"[^\d]", "", m)) for m in re.findall(r"[\d,¥￥]+", line)]
+ValueError: invalid literal for int() with base 10: ''
+2026-02-28 23:30:13,210 [ERROR] __main__ - 処理に成功したファイルがありません。

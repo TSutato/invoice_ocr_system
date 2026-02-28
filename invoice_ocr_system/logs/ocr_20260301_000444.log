@@ -1,0 +1,14 @@
+2026-03-01 00:05:06,116 [INFO] __main__ - 処理対象: 1 ファイル
+2026-03-01 00:05:06,118 [INFO] src.input_handler - 画像読み込み: IMG_0238.jpeg
+2026-03-01 00:05:09,054 [INFO] src.data_extractor - 抽出完了: 会員番号=未取得 氏名=未取得 明細行数=1
+2026-03-01 00:05:09,055 [INFO] src.validator - バリデーション: エラー (エラー=1, 警告=2)
+2026-03-01 00:05:09,056 [INFO] __main__ - ❌ IMG_0238.jpeg -> エラー
+2026-03-01 00:05:09,072 [INFO] src.exporter - Excel 出力: /Users/suzukitakuto/invoice_ocr_system/output/result_20260301_000509.xlsx
+2026-03-01 00:05:09,075 [INFO] src.exporter - CSV   出力: /Users/suzukitakuto/invoice_ocr_system/output/result_20260301_000509.csv
+2026-03-01 00:17:05,472 [INFO] __main__ - 処理対象: 1 ファイル
+2026-03-01 00:17:05,473 [INFO] src.input_handler - 画像読み込み: IMG_0238.jpeg
+2026-03-01 00:17:08,342 [INFO] src.data_extractor - 抽出完了: 会員番号=未取得 氏名=未取得 明細行数=1
+2026-03-01 00:17:08,343 [INFO] src.validator - バリデーション: エラー (エラー=1, 警告=2)
+2026-03-01 00:17:08,344 [INFO] __main__ - ❌ IMG_0238.jpeg -> エラー
+2026-03-01 00:17:08,356 [INFO] src.exporter - Excel 出力: /Users/suzukitakuto/invoice_ocr_system/output/result_20260301_001708.xlsx
+2026-03-01 00:17:08,356 [INFO] src.exporter - CSV   出力: /Users/suzukitakuto/invoice_ocr_system/output/result_20260301_001708.csv

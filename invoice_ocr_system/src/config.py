@@ -16,7 +16,15 @@ class Config:
     LOG_DIR    = BASE_DIR / "logs"
 
     # Tesseract設定
-    TESSERACT_CMD  = os.getenv("TESSERACT_CMD", "tesseract")
+    # 環境変数 > Apple Silicon Homebrew > Intel Homebrew > Linux > フォールバック の順で解決
+    _tesseract_candidates = [
+        "/opt/homebrew/bin/tesseract",  # macOS Apple Silicon (Homebrew)
+        "/usr/local/bin/tesseract",     # macOS Intel (Homebrew)
+        "/usr/bin/tesseract",           # Linux
+    ]
+    TESSERACT_CMD = os.getenv("TESSERACT_CMD") or next(
+        (p for p in _tesseract_candidates if Path(p).exists()), "tesseract"
+    )
     TESSERACT_LANG = "jpn+eng"
 
     # 画像処理設定

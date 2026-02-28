@@ -264,7 +264,7 @@ class DataExtractor:
                 continue
 
             # 数値（金額候補）を探す
-            amounts = [int(re.sub(r"[^\d]", "", m)) for m in re.findall(r"[\d,¥￥]+", line)]
+            amounts = [int(s) for m in re.findall(r"[\d,¥￥]+", line) if (s := re.sub(r"[^\d]", "", m))]
             # 非数値部分を品名候補とする
             name_part = re.sub(r"[\d,¥￥円個本枚箱袋\s]+", " ", line).strip()
 

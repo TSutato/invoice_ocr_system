@@ -62,23 +62,36 @@ class OCREngine:
         pil_img = Image.fromarray(image)
         lang = self.config.TESSERACT_LANG
 
-        # --- フルテキスト取得 (PSM 6) ---
+        # --- フルテキスト取得 (PSM 6 + LSTM エンジン) ---
         full_text = pytesseract.image_to_string(
-            pil_img, lang=lang, config="--psm 6"
+            pil_img, lang=lang, config="--psm 6 --oem 1"
         )
 
-        # --- 単語ごとの位置・信頼度取得 (PSM 6) ---
+        # --- 単語ごとの位置・信頼度取得 (PSM 6 + LSTM) ---
         words = self._extract_words(pil_img, lang, psm=6)
 
-        # 信頼度が極端に低い場合は PSM 11 で再試行して補完
+        # 信頼度が低い場合は PSM 3 → PSM 11 の順で再試行
         avg_conf = self._avg_conf(words)
-        if avg_conf < 50:
+        if avg_conf < 60:
+            logger.debug("  信頼度が低いため PSM 3 で再試行")
+            words_auto = self._extract_words(pil_img, lang, psm=3)
+            conf_auto = self._avg_conf(words_auto)
+            if conf_auto > avg_conf:
+                words = words_auto
+                full_text = pytesseract.image_to_string(
+                    pil_img, lang=lang, config="--psm 3 --oem 1"
+                )
+                avg_conf = conf_auto
+
+        if avg_conf < 60:
             logger.debug("  信頼度が低いため PSM 11 で再試行")
             words_sparse = self._extract_words(pil_img, lang, psm=11)
             conf_sparse = self._avg_conf(words_sparse)
             if conf_sparse > avg_conf:
                 words = words_sparse
-                full_text = " ".join(w.text for w in words if w.text.strip())
+                full_text = pytesseract.image_to_string(
+                    pil_img, lang=lang, config="--psm 11 --oem 1"
+                )
                 avg_conf = conf_sparse
 
         logger.debug(f"  OCR 完了 | 単語数={len(words)} | 平均信頼度={avg_conf:.1f}%")
@@ -87,7 +100,7 @@ class OCREngine:
     def _extract_words(self, pil_img: Image.Image, lang: str, psm: int) -> List[Word]:
         data = pytesseract.image_to_data(
             pil_img, lang=lang,
-            config=f"--psm {psm}",
+            config=f"--psm {psm} --oem 1",
             output_type=pytesseract.Output.DICT,
         )
         words = []

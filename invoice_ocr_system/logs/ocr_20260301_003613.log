@@ -1,0 +1,37 @@
+2026-03-01 00:37:05,345 [INFO] __main__ - 処理対象: 1 ファイル
+2026-03-01 00:37:05,348 [INFO] src.input_handler - 画像読み込み: IMG_0238.jpeg
+2026-03-01 00:37:05,580 [ERROR] __main__ - ❌ IMG_0238.jpeg の処理でエラー: tesseract is not installed or it's not in your PATH. See README file for more information.
+Traceback (most recent call last):
+  File "/Users/suzukitakuto/invoice_ocr_system/.venv/lib/python3.12/site-packages/pytesseract/pytesseract.py", line 255, in run_tesseract
+    proc = subprocess.Popen(cmd_args, **subprocess_args())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.12/3.12.12_2/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/opt/homebrew/Cellar/python@3.12/3.12.12_2/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py", line 1955, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'tesseract'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/suzukitakuto/invoice_ocr_system/app.py", line 322, in _run_ocr
+    data, vr = process_file(
+               ^^^^^^^^^^^^^
+  File "/Users/suzukitakuto/invoice_ocr_system/main.py", line 80, in process_file
+    ocr_result = engine.recognize(processed)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/suzukitakuto/invoice_ocr_system/src/ocr_engine.py", line 66, in recognize
+    full_text = pytesseract.image_to_string(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/suzukitakuto/invoice_ocr_system/.venv/lib/python3.12/site-packages/pytesseract/pytesseract.py", line 423, in image_to_string
+    return {
+           ^
+  File "/Users/suzukitakuto/invoice_ocr_system/.venv/lib/python3.12/site-packages/pytesseract/pytesseract.py", line 426, in <lambda>
+    Output.STRING: lambda: run_and_get_output(*args),
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/suzukitakuto/invoice_ocr_system/.venv/lib/python3.12/site-packages/pytesseract/pytesseract.py", line 288, in run_and_get_output
+    run_tesseract(**kwargs)
+  File "/Users/suzukitakuto/invoice_ocr_system/.venv/lib/python3.12/site-packages/pytesseract/pytesseract.py", line 260, in run_tesseract
+    raise TesseractNotFoundError()
+pytesseract.pytesseract.TesseractNotFoundError: tesseract is not installed or it's not in your PATH. See README file for more information.
+2026-03-01 00:37:05,602 [ERROR] __main__ - 処理に成功したファイルがありません。

@@ -1,0 +1,7 @@
+2026-02-28 23:30:42,207 [INFO] __main__ - 処理対象: 1 ファイル
+2026-02-28 23:30:42,232 [INFO] src.input_handler - 画像読み込み: IMG_0238.jpeg
+2026-02-28 23:30:45,341 [INFO] src.data_extractor - 抽出完了: 会員番号=未取得 氏名=未取得 明細行数=1
+2026-02-28 23:30:45,342 [INFO] src.validator - バリデーション: エラー (エラー=1, 警告=2)
+2026-02-28 23:30:45,342 [INFO] __main__ - ❌ IMG_0238.jpeg -> エラー
+2026-02-28 23:30:45,356 [INFO] src.exporter - Excel 出力: /Users/suzukitakuto/invoice_ocr_system/output/result_20260228_233045.xlsx
+2026-02-28 23:30:45,356 [INFO] src.exporter - CSV   出力: /Users/suzukitakuto/invoice_ocr_system/output/result_20260228_233045.csv
