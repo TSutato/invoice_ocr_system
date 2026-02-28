@@ -1,1 +1,1 @@
-# invoice_ocr_system
+# 本アプリの作成は全てClaude Codeによって作成されたものです。
