@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-手書き納品書 OCR システム - デスクトップ GUI
+写真・手書き注文書 OCR 処理システム（Mac版） - デスクトップ GUI
 起動: .venv/bin/python app.py
 """
 from __future__ import annotations
@@ -118,13 +118,14 @@ class GuiLogHandler(logging.Handler):
 class OCRApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("手書き納品書 OCR システム")
+        self.title("写真・手書き注文書 OCR 処理システム（Mac版）")
         self.resizable(True, True)
         self.minsize(680, 600)
 
         self._config = Config()
         self._selected_files: list[Path] = []
         self._output_path: Path | None = None
+        self._last_dir: Path = Path.home()  # ファイルダイアログの初期ディレクトリ
 
         self._build_ui()
         self._setup_logging()
@@ -136,7 +137,7 @@ class OCRApp(tk.Tk):
 
         # タイトル
         title_font = font.Font(family="Helvetica", size=15, weight="bold")
-        tk.Label(self, text="手書き納品書 OCR システム", font=title_font).pack(
+        tk.Label(self, text="写真・手書き注文書 OCR 処理システム（Mac版）", font=title_font).pack(
             pady=(14, 4)
         )
         ttk.Separator(self, orient="horizontal").pack(fill="x", padx=10)
@@ -160,17 +161,21 @@ class OCRApp(tk.Tk):
         list_frame = tk.Frame(frame)
         list_frame.pack(fill="both", expand=True, pady=(4, 0))
 
-        scrollbar = tk.Scrollbar(list_frame, orient="vertical")
+        v_scrollbar = tk.Scrollbar(list_frame, orient="vertical")
+        h_scrollbar = tk.Scrollbar(list_frame, orient="horizontal")
         self._file_listbox = tk.Listbox(
             list_frame,
             height=5,
-            yscrollcommand=scrollbar.set,
+            yscrollcommand=v_scrollbar.set,
+            xscrollcommand=h_scrollbar.set,
             selectmode="extended",
             activestyle="dotbox",
         )
-        scrollbar.config(command=self._file_listbox.yview)
+        v_scrollbar.config(command=self._file_listbox.yview)
+        h_scrollbar.config(command=self._file_listbox.xview)
         self._file_listbox.pack(side="left", fill="both", expand=True)
-        scrollbar.pack(side="right", fill="y")
+        v_scrollbar.pack(side="right", fill="y")
+        h_scrollbar.pack(side="bottom", fill="x")
 
         btn_frame = tk.Frame(frame)
         btn_frame.pack(fill="x", pady=(6, 0))
@@ -293,28 +298,43 @@ class OCRApp(tk.Tk):
 
     # ── ファイル操作 ────────────────────────────────────────
 
+    def _display_path(self, path: Path) -> str:
+        """リストボックス表示用：ホームディレクトリからの相対パス、それ以外はフルパス"""
+        try:
+            return str(path.relative_to(Path.home()))
+        except ValueError:
+            return str(path)
+
     def add_files(self):
         ext_list = " ".join(f"*{e}" for e in sorted(SUPPORTED_EXTS))
         paths = filedialog.askopenfilenames(
             title="ファイルを選択",
+            initialdir=str(self._last_dir),
             filetypes=[("対応ファイル", ext_list), ("すべて", "*.*")],
         )
+        if paths:
+            self._last_dir = Path(paths[0]).parent
         for p in paths:
             path = Path(p)
             if path not in self._selected_files:
                 self._selected_files.append(path)
-                self._file_listbox.insert("end", path.name)
+                self._file_listbox.insert("end", self._display_path(path))
 
     def add_folder(self):
-        folder = filedialog.askdirectory(title="フォルダを選択")
+        folder = filedialog.askdirectory(
+            title="フォルダを選択",
+            initialdir=str(self._last_dir),
+        )
         if not folder:
             return
+        folder_path = Path(folder)
+        self._last_dir = folder_path.parent
         added = 0
-        for p in sorted(Path(folder).iterdir()):
+        for p in sorted(folder_path.rglob("*")):
             if p.is_file() and p.suffix.lower() in SUPPORTED_EXTS:
                 if p not in self._selected_files:
                     self._selected_files.append(p)
-                    self._file_listbox.insert("end", p.name)
+                    self._file_listbox.insert("end", self._display_path(p))
                     added += 1
         if added == 0:
             messagebox.showinfo("情報", "対応ファイルが見つかりませんでした。")

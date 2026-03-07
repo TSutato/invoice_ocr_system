@@ -9,6 +9,7 @@
 """
 import logging
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
 
@@ -17,16 +18,29 @@ from .ocr_engine import OCRResult, Word
 logger = logging.getLogger(__name__)
 
 # ─────────────────────────────────────────────
-# 正規表現パターン
+# テキスト正規化
 # ─────────────────────────────────────────────
-# 会員番号
+def _normalize_text(text: str) -> str:
+    """全角→半角 (NFKC) + 全角スペース→半角スペース"""
+    text = unicodedata.normalize("NFKC", text)
+    return text.replace("\u3000", " ")  # 全角スペース
+
+
+# ─────────────────────────────────────────────
+# 正規表現パターン（NFKC 正規化後のテキストに適用）
+# ─────────────────────────────────────────────
+# 会員番号: "会員番号", "会員No.", "会員#", "会員ID", "お客様番号", "顧客番号" などに対応
 _RE_MEMBER_ID = re.compile(
-    r"会員[番号No.#]*\s*[：:\s]*([A-Za-z0-9\-]+)",
+    r"(?:会員\s*(?:番号|No\.?|#|ID)?|お客様番号|顧客番号)"
+    r"\s*[：:=]?\s*"
+    r"([A-Za-z0-9][A-Za-z0-9\-]{0,19})",
     re.IGNORECASE,
 )
-# 氏名
+# 氏名: "御芳名" を追加、NFKC 正規化済みなので全角コロン不要
 _RE_NAME = re.compile(
-    r"(?:氏名|お名前|ご氏名|名前)\s*[：:\s]*([\u3040-\u9fff\w]+(?:\s+[\u3040-\u9fff\w]+)*)",
+    r"(?:氏名|お名前|ご氏名|名前|御芳名)"
+    r"\s*[：:\s]*"
+    r"([\u3040-\u9fff\w]+(?:\s+[\u3040-\u9fff\w]+)*)",
 )
 # 金額 (¥ or 円 付き、またはラベル後の数値)
 _RE_AMOUNT = re.compile(r"[¥￥\\]?\s*([\d,]+)\s*円?")
@@ -46,7 +60,7 @@ class ItemRow:
 
 @dataclass
 class InvoiceData:
-    """1枚の納品書から抽出したデータ"""
+    """1枚の注文書から抽出したデータ"""
     source_file: str = ""
     member_id: str = ""
     name: str = ""
@@ -67,7 +81,7 @@ class DataExtractor:
             raw_text=ocr_result.full_text,
         )
 
-        text = ocr_result.full_text
+        text = _normalize_text(ocr_result.full_text)  # 全角→半角正規化してから抽出
         words = ocr_result.words
 
         data.member_id = self._extract_member_id(text)
@@ -87,14 +101,22 @@ class DataExtractor:
     def _extract_member_id(self, text: str) -> str:
         m = _RE_MEMBER_ID.search(text)
         if m:
-            return m.group(1).strip()
-        # フォールバック: "No." や "番号" の後の数字列
-        m2 = re.search(r"(?:No\.?|番号)\s*[：:\s]*([A-Za-z0-9\-]+)", text, re.IGNORECASE)
-        return m2.group(1).strip() if m2 else ""
+            # OCR で挿入されたスペースを除去（例: "A 1234" → "A1234"）
+            return m.group(1).replace(" ", "").strip()
+        # フォールバック: "No." や "番号" 単独でもマッチを試みる
+        m2 = re.search(r"(?:No\.?|番号|ID)\s*[：:=]?\s*([A-Za-z0-9][A-Za-z0-9\-]{0,19})", text, re.IGNORECASE)
+        return m2.group(1).replace(" ", "").strip() if m2 else ""
 
     def _extract_name(self, text: str) -> str:
         m = _RE_NAME.search(text)
-        return m.group(1).strip() if m else ""
+        if not m:
+            return ""
+        name = m.group(1).strip()
+        # OCR で挿入された連続スペースを1つに圧縮（例: "山  田  太郎" → "山 田 太郎"）
+        name = re.sub(r" {2,}", " ", name)
+        # 末尾の "様" を除去（例: "山田 太郎 様" → "山田 太郎"）
+        name = re.sub(r"\s*様\s*$", "", name).strip()
+        return name
 
     def _extract_remarks(self, text: str) -> str:
         """備考ラベル以降のテキストを取得"""

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-手書き納品書 OCR 処理システム - メインスクリプト
+写真・手書き注文書 OCR 処理システム（Mac版） - メインスクリプト
 
 使い方:
   # input/ フォルダ内の全ファイルを一括処理
@@ -16,6 +16,7 @@
 import argparse
 import logging
 import sys
+from dataclasses import replace as dc_replace
 from datetime import datetime
 from pathlib import Path
 from typing import List, Tuple
@@ -26,7 +27,7 @@ from src.config import Config
 from src.data_extractor import DataExtractor, InvoiceData
 from src.exporter import Exporter
 from src.input_handler import InputHandler, SUPPORTED_IMAGE_EXTS, SUPPORTED_PDF_EXTS
-from src.ocr_engine import OCREngine
+from src.ocr_engine import OCREngine, OCRResult
 from src.preprocessor import ImagePreprocessor
 from src.validator import DataValidator, ValidationResult
 
@@ -72,20 +73,38 @@ def process_file(
     validator: DataValidator,
 ) -> Tuple[InvoiceData, ValidationResult]:
     """1ファイルを処理してデータとバリデーション結果を返す"""
-    # 1. 読み込み
+    # 1. 読み込み（PDF は複数ページ）
     images = handler.load(file_path)
 
-    # 2. 前処理 + OCR (複数ページ → 最初のページを使用)
-    processed = preprocessor.process(images[0])
-    ocr_result = engine.recognize(processed)
+    # 2. 全ページを前処理 + OCR し、words の Y 座標をページ間でオフセット調整して結合
+    merged_text = ""
+    merged_words = []
+    confidences = []
+    y_offset = 0
 
-    # 複数ページがある場合は2ページ目以降のテキストも結合
-    if len(images) > 1:
-        for img in images[1:]:
-            p = preprocessor.process(img)
-            r = engine.recognize(p)
-            ocr_result.full_text += "\n" + r.full_text
-            ocr_result.words.extend(r.words)
+    for img in images:
+        processed = preprocessor.process(img)
+        page_height = processed.shape[0]  # 前処理後の画像高さ（ピクセル）
+        result = engine.recognize(processed)
+
+        if merged_text:
+            merged_text += "\n"
+        merged_text += result.full_text
+
+        # words の top 座標にページ累積オフセットを加算
+        # → 複数ページの words を1枚の仮想画像上のレイアウトとして扱える
+        for w in result.words:
+            merged_words.append(dc_replace(w, top=w.top + y_offset))
+
+        confidences.append(result.avg_confidence)
+        y_offset += page_height + 50  # ページ間に 50px の余白
+
+    avg_confidence = sum(confidences) / len(confidences) if confidences else 0.0
+    ocr_result = OCRResult(
+        full_text=merged_text,
+        words=merged_words,
+        avg_confidence=avg_confidence,
+    )
 
     # 3. データ抽出
     data = extractor.extract(ocr_result, source_file=file_path.name)
@@ -97,7 +116,7 @@ def process_file(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="手書き納品書 OCR 処理システム")
+    parser = argparse.ArgumentParser(description="写真・手書き注文書 OCR 処理システム（Mac版）")
     parser.add_argument("files", nargs="*", help="処理するファイル（省略時は input/ フォルダを使用）")
     args = parser.parse_args()
 
